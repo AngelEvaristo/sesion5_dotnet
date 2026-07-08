@@ -112,7 +112,7 @@ jobs:
 
       - name: Export SonarCloud report
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_USER_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR }}
           PROJECT_KEY: sesion5-tecylab_session5-gh-dotnet
           BRANCH: main
         run: |

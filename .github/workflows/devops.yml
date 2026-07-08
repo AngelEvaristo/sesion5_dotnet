@@ -70,6 +70,20 @@ jobs:
       #       -Dsonar.login=${{ secrets.SONAR}}
       #       -Dsonar.qualitygate.wait=true
 
+      - name: Download CNES report jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tools
+          gh release download \
+            --repo cnescatlab/sonar-cnes-report \
+            --pattern "*.jar" \
+            --dir tools
+
+          JAR_PATH=$(find tools -maxdepth 1 -name "*.jar" -print -quit)
+          test -n "$JAR_PATH"
+          mv "$JAR_PATH" tools/sonar-cnes-report.jar
+
       - name: Generate Sonar report
         run: |
           mkdir -p sonar-report

@@ -76,19 +76,19 @@ jobs:
       #       -Dsonar.login=${{ secrets.SONAR}}
       #       -Dsonar.qualitygate.wait=true
 
-      - name: Download CNES report jar
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p tools
-          gh release download \
-            --repo cnescatlab/sonar-cnes-report \
-            --pattern "*.jar" \
-            --dir tools
+      # - name: Download CNES report jar
+      #   env:
+      #     GH_TOKEN: ${{ github.token }}
+      #   run: |
+      #     mkdir -p tools
+      #     gh release download \
+      #       --repo cnescatlab/sonar-cnes-report \
+      #       --pattern "*.jar" \
+      #       --dir tools
 
-          JAR_PATH=$(find tools -maxdepth 1 -name "*.jar" -print -quit)
-          test -n "$JAR_PATH"
-          mv "$JAR_PATH" tools/sonar-cnes-report.jar
+      #     JAR_PATH=$(find tools -maxdepth 1 -name "*.jar" -print -quit)
+      #     test -n "$JAR_PATH"
+      #     mv "$JAR_PATH" tools/sonar-cnes-report.jar
 
       # - name: Generate Sonar report
       #   run: |
@@ -102,10 +102,36 @@ jobs:
       #       -p "sesion5-tecylab_session5-gh-dotnet" \
       #       -o sonar-report
 
-      - name: Generate Sonar report
+      # - name: Generate Sonar report
+      #   run: |
+      #     java -jar tools/sonar-cnes-report.jar \
+      #       -s "https://sonarcloud.io" \
+      #       -t "${{ secrets.SONAR }}" \
+      #       -p "sesion5-tecylab_session5-gh-dotnet" \
+      #       -o sonar-report
+
+      - name: Export SonarCloud report
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_USER_TOKEN }}
+          PROJECT_KEY: sesion5-tecylab_session5-gh-dotnet
+          BRANCH: main
         run: |
-          java -jar tools/sonar-cnes-report.jar \
-            -s "https://sonarcloud.io" \
-            -t "${{ secrets.SONAR }}" \
-            -p "sesion5-tecylab_session5-gh-dotnet" \
-            -o sonar-report
+          mkdir -p sonar-report
+
+          curl -fsS -u "$SONAR_TOKEN:" \
+            "https://sonarcloud.io/api/qualitygates/project_status?projectKey=$PROJECT_KEY&branch=$BRANCH" \
+            -o sonar-report/quality-gate.json
+
+          curl -fsS -u "$SONAR_TOKEN:" \
+            "https://sonarcloud.io/api/measures/component?component=$PROJECT_KEY&branch=$BRANCH&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density,ncloc,reliability_rating,security_rating,sqale_rating" \
+            -o sonar-report/measures.json
+
+          curl -fsS -u "$SONAR_TOKEN:" \
+            "https://sonarcloud.io/api/issues/search?componentKeys=$PROJECT_KEY&branch=$BRANCH&resolved=false&ps=500" \
+            -o sonar-report/issues.json
+
+      - name: Upload SonarCloud report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonarcloud-report
+          path: sonar-report/

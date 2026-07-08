@@ -84,13 +84,21 @@ jobs:
           test -n "$JAR_PATH"
           mv "$JAR_PATH" tools/sonar-cnes-report.jar
 
+      # - name: Generate Sonar report
+      #   run: |
+      #     mkdir -p sonar-report
+      #     curl -L -o sonar-cnes-report.jar \
+      #       https://github.com/cnescatlab/sonar-cnes-report/releases/latest/download/sonar-cnes-report.jar
+
+      #     java -jar sonar-cnes-report.jar \
+      #       -s "https://sonarcloud.io" \
+      #       -t "${{ secrets.SONAR }}" \
+      #       -p "sesion5-tecylab_session5-gh-dotnet" \
+      #       -o sonar-report
+
       - name: Generate Sonar report
         run: |
-          mkdir -p sonar-report
-          curl -L -o sonar-cnes-report.jar \
-            https://github.com/cnescatlab/sonar-cnes-report/releases/latest/download/sonar-cnes-report.jar
-
-          java -jar sonar-cnes-report.jar \
+          java -jar tools/sonar-cnes-report.jar \
             -s "https://sonarcloud.io" \
             -t "${{ secrets.SONAR }}" \
             -p "sesion5-tecylab_session5-gh-dotnet" \

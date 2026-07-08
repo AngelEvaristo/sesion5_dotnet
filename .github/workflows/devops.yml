@@ -55,16 +55,20 @@ jobs:
 
       - name: SonarCloud Scan
         uses: SonarSource/sonarcloud-github-action@master
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR }}
+          SONAR_HOST_URL: https://sonarcloud.io
         with:
           args: >
-            -Dsonar.login=${{ secrets.SONAR }}
+            -Dsonar.projectKey=sesion5-tecylab_session5-gh-dotnet
+            -Dsonar.qualitygate.wait=true            
 
-      - name: SonarCloud Quality Gate
-        uses: SonarSource/sonarcloud-github-action@master
-        with:
-          args: >
-            -Dsonar.login=${{ secrets.SONAR}}
-            -Dsonar.qualitygate.wait=true
+      # - name: SonarCloud Quality Gate
+      #   uses: SonarSource/sonarcloud-github-action@master
+      #   with:
+      #     args: >
+      #       -Dsonar.login=${{ secrets.SONAR}}
+      #       -Dsonar.qualitygate.wait=true
 
       - name: Generate Sonar report
         run: |

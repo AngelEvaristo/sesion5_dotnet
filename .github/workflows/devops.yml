@@ -76,19 +76,19 @@ jobs:
       #       -Dsonar.login=${{ secrets.SONAR}}
       #       -Dsonar.qualitygate.wait=true
 
-      - name: Download CNES report jar
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p tools
-          gh release download \
-            --repo cnescatlab/sonar-cnes-report \
-            --pattern "*.jar" \
-            --dir tools
+      # - name: Download CNES report jar
+      #   env:
+      #     GH_TOKEN: ${{ github.token }}
+      #   run: |
+      #     mkdir -p tools
+      #     gh release download \
+      #       --repo cnescatlab/sonar-cnes-report \
+      #       --pattern "*.jar" \
+      #       --dir tools
 
-          JAR_PATH=$(find tools -maxdepth 1 -name "*.jar" -print -quit)
-          test -n "$JAR_PATH"
-          mv "$JAR_PATH" tools/sonar-cnes-report.jar
+      #     JAR_PATH=$(find tools -maxdepth 1 -name "*.jar" -print -quit)
+      #     test -n "$JAR_PATH"
+      #     mv "$JAR_PATH" tools/sonar-cnes-report.jar
 
       # - name: Generate Sonar report
       #   run: |
@@ -102,13 +102,13 @@ jobs:
       #       -p "sesion5-tecylab_session5-gh-dotnet" \
       #       -o sonar-report
 
-      - name: Generate Sonar report
-        run: |
-          java -jar tools/sonar-cnes-report.jar \
-            -s "https://sonarcloud.io" \
-            -t "${{ secrets.SONAR }}" \
-            -p "sesion5-tecylab_session5-gh-dotnet" \
-            -o sonar-report
+      # - name: Generate Sonar report
+      #   run: |
+      #     java -jar tools/sonar-cnes-report.jar \
+      #       -s "https://sonarcloud.io" \
+      #       -t "${{ secrets.SONAR }}" \
+      #       -p "sesion5-tecylab_session5-gh-dotnet" \
+      #       -o sonar-report
 
       # - name: Export SonarCloud report
       #   env:
@@ -129,6 +129,53 @@ jobs:
       #     curl -fsS -u "$SONAR_TOKEN:" \
       #       "https://sonarcloud.io/api/issues/search?componentKeys=$PROJECT_KEY&branch=$BRANCH&resolved=false&ps=500" \
       #       -o sonar-report/issues.json
+      - name: Download CNES Report
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path tools | Out-Null
+
+          $release = Invoke-RestMethod `
+            -Uri "https://api.github.com/repos/cnescatlab/sonar-cnes-report/releases/latest" `
+            -Headers @{ "Accept" = "application/vnd.github+json" }
+
+          $asset = $release.assets |
+            Where-Object { $_.name -like "*.jar" } |
+            Select-Object -First 1
+
+          if (-not $asset) {
+            throw "No .jar asset found in latest CNES Report release."
+          }
+
+          Write-Host "Downloading $($asset.browser_download_url)"
+
+          Invoke-WebRequest `
+            -Uri $asset.browser_download_url `
+            -OutFile "tools/sonar-cnes-report.jar"
+
+          $jar = Get-Item "tools/sonar-cnes-report.jar"
+
+          if ($jar.Length -lt 1000000) {
+            throw "Downloaded file is too small. Size: $($jar.Length) bytes"
+          }
+
+          Write-Host "Downloaded CNES Report jar: $($jar.FullName) ($($jar.Length) bytes)"
+
+      - name: Generate CNES report
+        shell: pwsh
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR }}
+          SONAR_HOST_URL: http://localhost:9000
+          PROJECT_KEY: sesion5-tecylab_session5-gh-dotnet
+        run: |
+          New-Item -ItemType Directory -Force -Path sonar-report | Out-Null
+
+          java -version
+
+          java -jar tools/sonar-cnes-report.jar `
+            -s "$env:SONAR_HOST_URL" `
+            -t "$env:SONAR_TOKEN" `
+            -p "$env:PROJECT_KEY" `
+            -o sonar-report
 
       - name: Upload SonarCloud report
         uses: actions/upload-artifact@v4
